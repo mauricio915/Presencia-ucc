@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PresencIA — Evaluación Residentes Psiquiatría</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --ink:#1e1c1a;--ink2:#4a4540;--ink3:#8a8580;
+  --paper:#f2f1ef;--card:#faf9f8;
+  --orange:#e86a2b;--orange2:#f07d42;--orange3:#d45a1e;
+  --orange-l:#fdeee6;--orange-xl:#fff7f3;
+  --teal:#2a9070;--teal-l:#e0f2eb;
+  --red:#c93030;--red-l:#fdecea;
+  --gray:#6b6760;--gray-l:#e8e6e2;
+  --border:#dedad5;--border2:#c8c4be;
+  --sidebar:#a8a49e;
+  --radius:12px;--radius-sm:8px;
+  --shadow:0 1px 3px rgba(60,50,40,.08),0 4px 16px rgba(60,50,40,.07);
+  --font-d:'DM Serif Display',Georgia,serif;
+  --font-b:'DM Sans',system-ui,sans-serif;
+}
+html{scroll-behavior:smooth;}
+body{font-family:var(--font-b);background:var(--paper);color:var(--ink);min-height:100vh;font-size:15px;line-height:1.6;}
+.shell{display:flex;min-height:100vh;}
+
+/* Sidebar */
+.sidebar{width:250px;flex-shrink:0;background:var(--sidebar);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.brand{padding:22px 18px 16px;border-bottom:1px solid rgba(0,0,0,.12);}
+.brand-name{font-family:var(--font-d);font-size:19px;color:#fff;letter-spacing:-.3px;line-height:1.2;}
+.brand-name span{color:#fff3ee;}
+.brand-sub{font-size:10px;color:rgba(255,255,255,.5);margin-top:3px;letter-spacing:.04em;text-transform:uppercase;line-height:1.4;}
+
+.rot-selector{padding:12px;border-bottom:1px solid rgba(0,0,0,.1);}
+.rot-selector-lbl{font-size:10px;font-weight:600;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;}
+.rot-row{display:flex;gap:6px;align-items:center;}
+.rot-row select{flex:1;font-family:var(--font-b);font-size:12px;padding:6px 8px;border-radius:var(--radius-sm);border:none;background:rgba(0,0,0,.2);color:#fff;outline:none;cursor:pointer;}
+.rot-row select option{background:#5a5650;color:#fff;}
+.btn-add-rot{background:var(--orange);border:none;border-radius:var(--radius-sm);width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;font-size:20px;font-weight:300;transition:background .15s;flex-shrink:0;line-height:1;}
+.btn-add-rot:hover{background:var(--orange2);}
+
+.nav{padding:10px 8px;flex:1;}
+.nav-sec{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.38);padding:12px 10px 4px;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:var(--radius-sm);color:rgba(255,255,255,.78);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;border:none;background:none;width:100%;text-align:left;font-family:var(--font-b);}
+.nav-item svg{flex-shrink:0;opacity:.75;}
+.nav-item:hover{background:rgba(0,0,0,.12);color:#fff;}
+.nav-item.active{background:var(--orange);color:#fff;}
+.nav-item.active svg{opacity:1;}
+.sidebar-foot{padding:12px 10px;border-top:1px solid rgba(0,0,0,.12);display:flex;flex-direction:column;gap:7px;}
+.export-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:9px;background:rgba(0,0,0,.2);color:#fff;border:none;border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font-b);transition:all .15s;}
+.export-btn:hover{background:var(--orange);}
+
+/* Main */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:13px 26px;display:flex;align-items:center;gap:12px;flex-shrink:0;flex-wrap:wrap;}
+.topbar-info{flex:1;}
+.rot-name{font-family:var(--font-d);font-size:18px;color:var(--ink);line-height:1.2;}
+.rot-name.ph{color:var(--ink3);font-style:italic;font-size:14px;}
+.rot-meta{display:flex;gap:7px;margin-top:3px;flex-wrap:wrap;}
+.pill{font-size:10.5px;font-weight:600;padding:2px 9px;border-radius:20px;letter-spacing:.02em;}
+.pill-o{background:var(--orange-l);color:var(--orange3);}
+.pill-g{background:var(--gray-l);color:var(--gray);}
+.pill-t{background:var(--teal-l);color:var(--teal);}
+.topbar-actions{display:flex;gap:7px;}
+.btn-tb{display:flex;align-items:center;gap:5px;padding:6px 12px;background:none;border:1px solid var(--border2);border-radius:var(--radius-sm);font-size:12px;color:var(--ink2);cursor:pointer;font-family:var(--font-b);font-weight:500;transition:all .15s;white-space:nowrap;}
+.btn-tb:hover{border-color:var(--orange2);color:var(--orange);background:var(--orange-xl);}
+.btn-tb.danger:hover{border-color:#f5b8b8;color:var(--red);background:var(--red-l);}
+.save-ind{font-size:11px;color:var(--teal);display:none;align-items:center;gap:5px;font-weight:500;}
+
+/* Content */
+.content{padding:22px 26px;flex:1;}
+.view{display:none;}.view.active{display:block;}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:11px;margin-bottom:22px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:15px 17px;box-shadow:var(--shadow);position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.sc-o::before{background:var(--orange);}
+.sc-t::before{background:var(--teal);}
+.sc-g::before{background:var(--gray);}
+.sc-r::before{background:var(--red);}
+.stat-label{font-size:10.5px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;}
+.stat-value{font-size:25px;font-weight:300;color:var(--ink);line-height:1;font-family:var(--font-d);}
+.stat-value.danger{color:var(--red);}
+.stat-value.good{color:var(--teal);}
+
+/* Cards & forms */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:17px 19px;box-shadow:var(--shadow);margin-bottom:11px;}
+.sec-label{font-size:10.5px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:11px;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin-bottom:11px;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg label{font-size:10.5px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;}
+input,select,textarea{font-family:var(--font-b);font-size:13px;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--paper);color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s;width:100%;}
+input:focus,select:focus,textarea:focus{border-color:var(--orange2);box-shadow:0 0 0 3px rgba(232,106,43,.12);background:#fff;}
+textarea{resize:vertical;min-height:56px;}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:8px 15px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font-b);border:none;transition:all .15s;}
+.btn-primary{background:var(--orange);color:#fff;}
+.btn-primary:hover{background:var(--orange2);transform:translateY(-1px);}
+.btn-ghost{background:none;border:1px solid var(--border2);color:var(--ink2);}
+.btn-ghost:hover{border-color:var(--orange2);color:var(--orange);background:var(--orange-xl);}
+.btn-sm{padding:5px 10px;font-size:12px;}
+.rmv{background:none;border:none;cursor:pointer;color:var(--ink3);font-size:17px;padding:2px 4px;border-radius:4px;line-height:1;}
+.rmv:hover{background:var(--red-l);color:var(--red);}
+
+/* Residente cards */
+.rcard{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden;box-shadow:var(--shadow);}
+.rheader{display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;transition:background .15s;flex-wrap:wrap;}
+.rheader:hover{background:var(--orange-xl);}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--orange-l);color:var(--orange3);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+.rname{font-size:14px;font-weight:600;flex:1;min-width:100px;}
+.asist-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;}
+.ab-present{background:var(--teal-l);color:var(--teal);}
+.ab-absent{background:var(--red-l);color:var(--red);}
+.ab-none{background:var(--gray-l);color:var(--gray);}
+.nota-badge{font-size:12px;font-weight:700;padding:4px 11px;border-radius:20px;background:var(--orange-l);color:var(--orange3);white-space:nowrap;}
+.nota-badge.alta{background:var(--teal-l);color:var(--teal);}
+.nota-badge.baja{background:var(--red-l);color:var(--red);}
+.chev{font-size:12px;color:var(--ink3);transition:transform .2s;flex-shrink:0;}
+.chev.open{transform:rotate(180deg);}
+.rbody{display:none;border-top:1px solid var(--border);padding:16px 18px;}
+.rbody.open{display:block;}
+
+/* Asistencia botones */
+.btn-p{background:var(--teal-l);color:var(--teal);border:none;font-weight:700;padding:6px 14px;border-radius:var(--radius-sm);cursor:pointer;font-family:var(--font-b);font-size:12.5px;}
+.btn-a{background:var(--red-l);color:var(--red);border:none;font-weight:700;padding:6px 14px;border-radius:var(--radius-sm);cursor:pointer;font-family:var(--font-b);font-size:12.5px;}
+.btn-p:hover,.btn-p.on{background:var(--teal);color:#fff;}
+.btn-a:hover,.btn-a.on{background:var(--red);color:#fff;}
+
+/* Dominios de evaluación */
+.dominio-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.dominio-row:last-child{border-bottom:none;}
+.dom-num{width:26px;height:26px;border-radius:50%;background:var(--orange-l);color:var(--orange3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+.dom-text{font-size:12.5px;color:var(--ink2);line-height:1.4;}
+.dom-nota{display:flex;align-items:center;gap:6px;}
+.dom-nota input{width:64px;text-align:center;font-weight:600;font-size:14px;padding:6px 8px;}
+.nota-display{font-size:12px;font-weight:700;min-width:40px;text-align:center;}
+
+/* Promedio visual */
+.prom-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:4px;}
+.prom-fill{height:100%;border-radius:4px;background:var(--teal);transition:width .4s;}
+.prom-fill.med{background:var(--orange);}
+.prom-fill.low{background:var(--red);}
+
+/* Seminarios list */
+.sem-row{display:flex;align-items:center;gap:9px;padding:9px 13px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:7px;flex-wrap:wrap;}
+.sem-topic{font-size:13.5px;font-weight:500;flex:1;}
+.mchip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--ink3);background:var(--paper);border:1px solid var(--border);padding:2px 7px;border-radius:20px;white-space:nowrap;}
+
+/* Tags */
+.tags-wrap{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:4px 10px;border-radius:20px;}
+.tag-o{background:var(--orange-l);color:var(--orange3);}
+.tag-g{background:var(--gray-l);color:var(--gray);}
+.tag button{background:none;border:none;cursor:pointer;color:inherit;opacity:.6;font-size:13px;line-height:1;}
+.tag button:hover{opacity:1;}
+
+/* Empty */
+.empty{text-align:center;padding:34px 18px;color:var(--ink3);font-size:13.5px;}
+.empty-icon{font-size:32px;margin-bottom:8px;opacity:.4;}
+
+/* Modal */
+.overlay{display:none;position:fixed;inset:0;background:rgba(20,15,10,.5);z-index:100;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:var(--card);border-radius:var(--radius);padding:24px 26px;width:90%;max-width:520px;box-shadow:0 20px 60px rgba(20,15,10,.2);max-height:90vh;overflow-y:auto;}
+.modal-title{font-family:var(--font-d);font-size:18px;margin-bottom:16px;}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+
+/* No-rot banner */
+.no-rot-banner{background:var(--orange-xl);border:1px solid var(--orange-l);border-radius:var(--radius);padding:16px 18px;margin-bottom:18px;display:flex;align-items:center;gap:13px;}
+
+/* Toast */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--radius-sm);font-size:12.5px;font-weight:500;opacity:0;transform:translateY(8px);transition:all .25s;z-index:200;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* Nota color helpers */
+.n-alta{color:var(--teal);font-weight:700;}
+.n-med{color:var(--orange);font-weight:700;}
+.n-baja{color:var(--red);font-weight:700;}
+
+@media(max-width:600px){.sidebar{width:200px;}.content{padding:13px;}.topbar{padding:11px 13px;}}
+@media(max-width:480px){.sidebar{display:none;}}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- Modal: nueva/editar rotación -->
+<div class="overlay" id="modal-rot">
+  <div class="modal">
+    <div class="modal-title" id="modal-rot-title">Nuevo seminario</div>
+    <div class="form-grid">
+      <div class="fg" style="grid-column:span 2">
+        <label>Nombre del seminario *</label>
+        <input type="text" id="rot-nombre" placeholder="Ej: Trastornos del Ánimo en Adultos Mayores"/>
+      </div>
+      <div class="fg">
+        <label>Lugar de encuentro</label>
+        <input type="text" id="rot-escenario" placeholder="Ej: Sala de Juntas — Universidad Cooperativa"/>
+      </div>
+      <div class="fg">
+        <label>Programa</label>
+        <input type="text" id="rot-programa" placeholder="Ej: Especialización en Psiquiatría"/>
+      </div>
+      <div class="fg">
+        <label>Seccional</label>
+        <input type="text" id="rot-seccional" placeholder="Ej: Seccional Pasto"/>
+      </div>
+      <div class="fg">
+        <label>Período</label>
+        <input type="text" id="rot-periodo" placeholder="Ej: Abril y mayo de 2026"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-rot')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveRot()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: confirmar eliminar rotación -->
+<div class="overlay" id="modal-del-rot">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-title">¿Eliminar este seminario?</div>
+    <p style="font-size:13px;color:var(--ink2);line-height:1.6;">Se eliminarán todas las sesiones, residentes y evaluaciones. Esta acción no se puede deshacer.</p>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-del-rot')">Cancelar</button>
+      <button class="btn" style="background:var(--red);color:#fff;" onclick="confirmDelRot()">Sí, eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: nuevo seminario/sesión -->
+<div class="overlay" id="modal-sem">
+  <div class="modal">
+    <div class="modal-title" id="modal-sem-title">Registrar sesión del seminario</div>
+    <div class="form-grid">
+      <div class="fg">
+        <label>Fecha *</label>
+        <input type="date" id="sem-fecha"/>
+      </div>
+      <div class="fg" style="grid-column:span 2">
+        <label>Tema / Actividad *</label>
+        <input type="text" id="sem-tema" placeholder="Ej: Trastorno bipolar — actualización diagnóstica"/>
+      </div>
+      <div class="fg">
+        <label>Evaluador / Docente</label>
+        <select id="sem-docente"><option value="">— Seleccionar —</option></select>
+      </div>
+      <div class="fg">
+        <label>Lugar</label>
+        <select id="sem-lugar"><option value="">— Seleccionar —</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-sem')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveSem()">Registrar sesión</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: evaluar residente -->
+<div class="overlay" id="modal-eval">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-title" id="modal-eval-title">Evaluar residente</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;" id="eval-meta"></div>
+
+    <!-- Asistencia -->
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--paper);border-radius:var(--radius-sm);margin-bottom:16px;border:1px solid var(--border);">
+      <div style="font-size:12px;font-weight:700;color:var(--ink2);flex:1;">Asistencia a esta sesión</div>
+      <button class="btn-p" id="eval-btn-p" onclick="setEvalAsist('present')">✓ Presente</button>
+      <button class="btn-a" id="eval-btn-a" onclick="setEvalAsist('absent')">✗ Ausente</button>
+    </div>
+
+    <!-- 14 Dominios -->
+    <div style="font-size:11px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;">
+      Matriz de evaluación — 10 criterios (0.0 – 5.0)
+    </div>
+    <div id="dominios-form"></div>
+
+    <!-- Promedio y observaciones -->
+    <div style="display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--orange-xl);border-radius:var(--radius-sm);margin:14px 0;border:1px solid var(--orange-l);">
+      <div style="font-size:12px;font-weight:700;color:var(--orange3);">Promedio</div>
+      <div style="font-size:22px;font-weight:300;font-family:var(--font-d);color:var(--orange);" id="eval-prom">—</div>
+      <div style="flex:1;">
+        <div class="prom-bar"><div class="prom-fill" id="eval-prom-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="fg">
+      <label>Observaciones del evaluador</label>
+      <textarea id="eval-obs" placeholder="Fortalezas, recomendaciones de mejora..." style="margin-top:4px;min-height:70px;"></textarea>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-eval')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveEval()">Guardar evaluación</button>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-name">Presen<span>cia</span></div>
+    <div class="brand-sub">Evaluación de residentes<br>Psiquiatría · UCC</div>
+  </div>
+
+  <div class="rot-selector">
+    <span class="rot-selector-lbl">Seminario activo</span>
+    <div class="rot-row">
+      <select id="rot-select" onchange="switchRot(this.value)">
+        <option value="">— Sin seminarios —</option>
+      </select>
+      <button class="btn-add-rot" onclick="openNewRot()" title="Nuevo seminario">+</button>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-sec">Registro</div>
+    <button class="nav-item active" data-tab="asistencia" onclick="switchTab('asistencia')">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M4 7h8M4 10h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Sesiones y asistencia
+    </button>
+    <button class="nav-item" data-tab="residentes" onclick="switchTab('residentes')">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="6" cy="5" r="3" stroke="currentColor" stroke-width="1.4"/><path d="M1 14c0-3 2.2-4.5 5-4.5s5 1.5 5 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M11 7l1.5 1.5L15 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Residentes
+    </button>
+    <button class="nav-item" data-tab="evaluaciones" onclick="switchTab('evaluaciones')">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="1" width="12" height="14" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M5 5h6M5 8h6M5 11h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Evaluaciones
+    </button>
+    <button class="nav-item" data-tab="historico" onclick="switchTab('historico')">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2 14V8M6 14V4M10 14V9M14 14V2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Histórico global
+    </button>
+    <div class="nav-sec">Ajustes</div>
+    <button class="nav-item" data-tab="config" onclick="switchTab('config')">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.1 3.1l1.4 1.4M11.5 11.5l1.4 1.4M3.1 12.9l1.4-1.4M11.5 4.5l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Configuración
+    </button>
+  </nav>
+
+  <div class="sidebar-foot">
+    <button class="export-btn" onclick="exportPDF()">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3 10v3a1 1 0 001 1h8a1 1 0 001-1v-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M8 2v8M5 7l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Exportar PDF
+    </button>
+    <button class="export-btn" onclick="exportExcel()" style="background:rgba(0,0,0,.15);">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="1" y="2" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M5 6l2 4 2-4M11 6v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Exportar Excel
+    </button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-info">
+      <div class="rot-name ph" id="tb-nombre">Sin seminario seleccionado</div>
+      <div class="rot-meta" id="tb-meta"></div>
+    </div>
+    <div class="topbar-actions">
+      <span class="save-ind" id="save-ind">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Guardado
+      </span>
+      <button class="btn-tb" id="btn-edit-rot" onclick="openEditRot()" style="display:none;">✏ Editar</button>
+      <button class="btn-tb danger" id="btn-del-rot" onclick="openDelRot()" style="display:none;">🗑 Eliminar</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- SESIONES Y ASISTENCIA -->
+    <div class="view active" id="view-asistencia">
+      <div id="norot-asist" class="no-rot-banner" style="display:none;">
+        <div style="font-size:24px;">🏥</div>
+        <div style="font-size:13px;color:var(--orange3);"><strong>Sin seminario seleccionado.</strong> Crea o selecciona un seminario en la barra lateral.</div>
+      </div>
+      <div id="asist-wrap">
+        <div class="stats-grid" id="stats-asist"></div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+          <div style="font-family:var(--font-d);font-size:16px;">Sesiones del seminario</div>
+          <button class="btn btn-primary" onclick="openNewSem()">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            Nueva sesión
+          </button>
+        </div>
+
+        <div id="sesiones-list">
+          <div class="empty"><div class="empty-icon">📋</div><div>Registra una sesión del seminario para comenzar.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESIDENTES -->
+    <div class="view" id="view-residentes">
+      <div class="stats-grid" id="stats-res"></div>
+
+      <div style="display:flex;gap:9px;margin-bottom:16px;">
+        <input type="text" id="res-input" placeholder="Nombre completo del residente..." style="flex:1;" onkeydown="if(event.key==='Enter')addResidente()"/>
+        <button class="btn btn-primary" onclick="addResidente()">Agregar</button>
+      </div>
+
+      <div id="res-list">
+        <div class="empty"><div class="empty-icon">👨‍⚕️</div><div>Agrega residentes a este seminario.</div></div>
+      </div>
+    </div>
+
+    <!-- EVALUACIONES -->
+    <div class="view" id="view-evaluaciones">
+      <div style="font-family:var(--font-d);font-size:16px;margin-bottom:14px;">Resumen de evaluaciones por residente</div>
+      <div id="eval-list">
+        <div class="empty"><div class="empty-icon">📊</div><div>Las evaluaciones aparecen aquí una vez que calificaciones en las sesiones.</div></div>
+      </div>
+    </div>
+
+    <!-- HISTÓRICO GLOBAL -->
+    <div class="view" id="view-historico">
+      <div style="font-family:var(--font-d);font-size:16px;margin-bottom:5px;">Promedio histórico por residente</div>
+      <div style="font-size:12.5px;color:var(--ink3);margin-bottom:16px;">Suma de todas las evaluaciones de cada residente a través de <strong>todos los seminarios</strong> registrados.</div>
+      <div id="historico-list">
+        <div class="empty"><div class="empty-icon">📈</div><div>Aún no hay evaluaciones registradas en ningún seminario.</div></div>
+      </div>
+    </div>
+
+    <!-- CONFIGURACIÓN -->
+    <div class="view" id="view-config">
+      <div class="card" style="margin-bottom:11px;">
+        <div class="sec-label">Evaluadores / Docentes</div>
+        <div style="display:flex;gap:9px;">
+          <input type="text" id="doc-input" placeholder="Nombre del evaluador..." style="flex:1;" onkeydown="if(event.key==='Enter')addDocente()"/>
+          <button class="btn btn-primary" onclick="addDocente()">Agregar</button>
+        </div>
+        <div class="tags-wrap" id="doc-tags"></div>
+      </div>
+      <div class="card" style="margin-bottom:11px;">
+        <div class="sec-label">Lugares / Escenarios de práctica</div>
+        <div style="display:flex;gap:9px;">
+          <input type="text" id="lugar-input" placeholder="Nombre del escenario..." style="flex:1;" onkeydown="if(event.key==='Enter')addLugar()"/>
+          <button class="btn btn-primary" onclick="addLugar()">Agregar</button>
+        </div>
+        <div class="tags-wrap" id="lugar-tags"></div>
+      </div>
+      <div class="card" style="margin-bottom:11px;">
+        <div class="sec-label">Respaldo de datos</div>
+        <div style="font-size:12px;color:var(--ink3);margin-bottom:12px;line-height:1.6;">
+          Toda la información se guarda automáticamente en este navegador, pero te recomendamos descargar un respaldo periódicamente — especialmente antes de actualizar la app o cambiar de equipo. El respaldo es un archivo <strong>.json</strong> que contiene todos los seminarios, residentes, sesiones y evaluaciones.
+        </div>
+        <div style="display:flex;gap:9px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="exportBackup()">⬇ Descargar respaldo (.json)</button>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('file-restore').click()">⬆ Restaurar desde respaldo</button>
+          <input type="file" id="file-restore" accept=".json" style="display:none;" onchange="handleRestoreFile(this)"/>
+        </div>
+        <div id="backup-status" style="margin-top:8px;font-size:11.5px;color:var(--ink3);"></div>
+      </div>
+      <div class="card" style="border-color:#f5b8b8;">
+        <div class="sec-label" style="color:var(--red);">Zona de peligro</div>
+        <div style="font-size:12px;color:var(--ink3);margin-bottom:10px;line-height:1.6;">Elimina <strong>todos los datos</strong> de la aplicación. Esta acción no se puede deshacer.</div>
+        <button class="btn btn-sm" onclick="resetAll()" style="background:var(--red);color:#fff;">🗑 Borrar todos los datos</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// 14 DOMINIOS DE EVALUACIÓN (del formato UCC)
+// ═══════════════════════════════════════════════════════════
+const DOMINIOS = [
+  'Revisión adecuada y profundidad en el manejo del tema asignado.',
+  'Desempeño durante la sesión que demuestra conocimiento sólido del tema.',
+  'Amplía con información nueva o bibliografía actualizada respecto al tema.',
+  'Claridad y organización en la exposición de ideas.',
+  'Capacidad de responder preguntas y argumentar con criterio clínico/académico.',
+  'Participación activa y pertinente en la discusión grupal.',
+  'Relaciona el tema con casos clínicos o evidencia práctica.',
+  'Puntualidad y cumplimiento en la entrega o presentación del tema.',
+  'Uso de recursos de apoyo (diapositivas, lecturas, material complementario) de calidad.',
+  'Actitud de respeto, escucha activa y disposición al debate académico.'
+];
+
+// Índice del criterio que es OPCIONAL (0 = no aplica, no promedia; 1-5 = sí promedia)
+// Criterio 9 = índice 8 = medios audiovisuales / material de apoyo
+const CRITERIO_OPCIONAL = 8;
+
+// ═══════════════════════════════════════════════════════════
+// ESTADO
+// ═══════════════════════════════════════════════════════════
+let _uid = 100;
+const uid = () => ++_uid;
+
+let docentes = ['Dr. Juan José Eraso Osorio'];
+let lugares  = ['Hospital San Rafael de Pasto'];
+let rotaciones = [];
+let currentRotId = null;
+let editingRotId = null;
+let editingSemId = null;
+
+// Estado evaluación en curso
+let evalCtx = { semId: null, resId: null, asist: null, notas: {}, obs: '' };
+
+const STORAGE_KEY = 'presencia_eval_v1';
+
+// ═══════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const ini = n => n.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const fmt = d => { if(!d) return ''; const p=d.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; };
+const notaColor = n => n >= 4.5 ? 'n-alta' : n >= 3.5 ? 'n-med' : 'n-baja';
+const badgeClass = n => n >= 4.5 ? 'alta' : n >= 3.5 ? '' : 'baja';
+const promFillClass = n => n >= 4.5 ? '' : n >= 3.5 ? 'med' : 'low';
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function getRot(){ return rotaciones.find(r=>r.id===currentRotId)||null; }
+
+// ═══════════════════════════════════════════════════════════
+// PERSISTENCIA
+// ═══════════════════════════════════════════════════════════
+function saveData(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({rotaciones,docentes,lugares,currentRotId,_uid}));
+    const ind=document.getElementById('save-ind');
+    if(ind){ ind.style.display='flex'; clearTimeout(ind._t); ind._t=setTimeout(()=>ind.style.display='none',2000); }
+  }catch(e){}
+}
+
+function loadData(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY); if(!raw) return false;
+    const d=JSON.parse(raw);
+    if(d.rotaciones){
+      d.rotaciones.forEach(r=>{
+        r.id=Number(r.id);
+        (r.residentes||[]).forEach(s=>{s.id=Number(s.id);});
+        (r.sesiones||[]).forEach(ses=>{
+          ses.id=Number(ses.id);
+          const fa={};
+          Object.keys(ses.asist||{}).forEach(k=>{fa[Number(k)]=ses.asist[k];});
+          ses.asist=fa;
+          const fe={};
+          Object.keys(ses.evals||{}).forEach(k=>{fe[Number(k)]=ses.evals[k];});
+          ses.evals=fe;
+        });
+      });
+      rotaciones=d.rotaciones;
+    }
+    if(d.docentes) docentes=d.docentes;
+    if(d.lugares)  lugares=d.lugares;
+    if(d.currentRotId!==undefined) currentRotId=d.currentRotId?Number(d.currentRotId):null;
+    if(d._uid) _uid=Number(d._uid);
+    return true;
+  }catch(e){ return false; }
+}
+
+// ═══════════════════════════════════════════════════════════
+// ROTACIONES
+// ═══════════════════════════════════════════════════════════
+function openNewRot(){
+  editingRotId=null;
+  document.getElementById('modal-rot-title').textContent='Nuevo seminario';
+  ['rot-nombre','rot-escenario','rot-programa','rot-seccional','rot-periodo'].forEach(id=>document.getElementById(id).value='');
+  openModal('modal-rot');
+}
+function openEditRot(){
+  const r=getRot(); if(!r) return;
+  editingRotId=r.id;
+  document.getElementById('modal-rot-title').textContent='Editar seminario';
+  document.getElementById('rot-nombre').value   =r.nombre||'';
+  document.getElementById('rot-escenario').value=r.escenario||'';
+  document.getElementById('rot-programa').value =r.programa||'';
+  document.getElementById('rot-seccional').value=r.seccional||'';
+  document.getElementById('rot-periodo').value  =r.periodo||'';
+  openModal('modal-rot');
+}
+function saveRot(){
+  const nombre=document.getElementById('rot-nombre').value.trim();
+  if(!nombre){toast('El nombre del seminario es obligatorio.');return;}
+  const datos={nombre,escenario:document.getElementById('rot-escenario').value.trim(),
+    programa:document.getElementById('rot-programa').value.trim(),
+    seccional:document.getElementById('rot-seccional').value.trim(),
+    periodo:document.getElementById('rot-periodo').value.trim()};
+  if(editingRotId!==null){
+    const r=rotaciones.find(x=>x.id===editingRotId);
+    if(r) Object.assign(r,datos);
+    toast('Seminario actualizado.');
+  } else {
+    const id=uid();
+    rotaciones.push({id,...datos,residentes:[],sesiones:[]});
+    currentRotId=id;
+    toast('Seminario "'+nombre+'" creado.');
+  }
+  editingRotId=null;
+  closeModal('modal-rot');
+  renderAll();
+}
+function openDelRot(){ if(getRot()) openModal('modal-del-rot'); }
+function confirmDelRot(){
+  rotaciones=rotaciones.filter(r=>r.id!==currentRotId);
+  currentRotId=rotaciones.length?rotaciones[0].id:null;
+  closeModal('modal-del-rot');
+  toast('Seminario eliminado.');
+  renderAll();
+}
+function switchRot(val){
+  currentRotId=val?Number(val):null;
+  renderAll();
+}
+
+// ═══════════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════════
+function switchTab(t){
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+t).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════
+// CATÁLOGOS
+// ═══════════════════════════════════════════════════════════
+function addDocente(){
+  const inp=document.getElementById('doc-input');
+  const v=inp.value.trim(); if(!v||docentes.includes(v)) return;
+  docentes.push(v); inp.value=''; renderConfig(); renderSelects(); toast('Evaluador agregado.');
+}
+function removeDocente(i){docentes.splice(i,1); renderConfig(); renderSelects();}
+
+function addLugar(){
+  const inp=document.getElementById('lugar-input');
+  const v=inp.value.trim(); if(!v||lugares.includes(v)) return;
+  lugares.push(v); inp.value=''; renderConfig(); renderSelects(); toast('Lugar agregado.');
+}
+function removeLugar(i){lugares.splice(i,1); renderConfig(); renderSelects();}
+
+function renderSelects(){
+  const sd=document.getElementById('sem-docente');
+  if(sd){ const c=sd.value; sd.innerHTML='<option value="">— Seleccionar —</option>'+docentes.map(d=>`<option value="${esc(d)}"${d===c?' selected':''}>${esc(d)}</option>`).join(''); }
+  const sl=document.getElementById('sem-lugar');
+  if(sl){ const c=sl.value; sl.innerHTML='<option value="">— Seleccionar —</option>'+lugares.map(l=>`<option value="${esc(l)}"${l===c?' selected':''}>${esc(l)}</option>`).join(''); }
+}
+
+// ═══════════════════════════════════════════════════════════
+// RESIDENTES
+// ═══════════════════════════════════════════════════════════
+function addResidente(){
+  const r=getRot(); if(!r){toast('Selecciona un seminario primero.');return;}
+  const inp=document.getElementById('res-input');
+  const name=inp.value.trim(); if(!name) return;
+  const id=uid();
+  r.residentes.push({id,name});
+  r.sesiones.forEach(s=>{ if(!s.asist[id]) s.asist[id]={status:null}; if(!s.evals[id]) s.evals[id]=null; });
+  inp.value=''; renderAll(); toast('Residente agregado.');
+}
+function removeResidente(id){
+  const r=getRot(); if(!r) return;
+  if(!confirm('¿Eliminar este residente y sus evaluaciones?')) return;
+  r.residentes=r.residentes.filter(s=>s.id!==id);
+  r.sesiones.forEach(s=>{ delete s.asist[id]; delete s.evals[id]; });
+  renderAll(); toast('Residente eliminado.');
+}
+
+// ═══════════════════════════════════════════════════════════
+// SESIONES
+// ═══════════════════════════════════════════════════════════
+function openNewSem(){
+  const r=getRot(); if(!r){toast('Selecciona un seminario primero.');return;}
+  editingSemId=null;
+  document.getElementById('modal-sem-title').textContent='Registrar sesión del seminario';
+  document.getElementById('sem-fecha').value=new Date().toISOString().split('T')[0];
+  document.getElementById('sem-tema').value='';
+  document.getElementById('sem-docente').value='';
+  document.getElementById('sem-lugar').value='';
+  renderSelects();
+  openModal('modal-sem');
+}
+function saveSem(){
+  const r=getRot(); if(!r) return;
+  const tema=document.getElementById('sem-tema').value.trim();
+  if(!tema){toast('Escribe el tema o actividad.');return;}
+  const fecha  =document.getElementById('sem-fecha').value;
+  const docente=document.getElementById('sem-docente').value;
+  const lugar  =document.getElementById('sem-lugar').value;
+  const id=uid();
+  const asist={}, evals={};
+  r.residentes.forEach(s=>{ asist[s.id]={status:null}; evals[s.id]=null; });
+  r.sesiones.push({id,fecha,tema,docente,lugar,asist,evals});
+  closeModal('modal-sem');
+  renderAll(); toast('Sesión registrada.');
+}
+function removeSesion(sesId){
+  const r=getRot(); if(!r) return;
+  if(!confirm('¿Eliminar esta sesión y sus evaluaciones?')) return;
+  r.sesiones=r.sesiones.filter(s=>s.id!==sesId);
+  renderAll(); toast('Sesión eliminada.');
+}
+
+// Asistencia rápida en sesión
+function markAsist(sesId,resId,status){
+  const r=getRot(); if(!r) return;
+  const ses=r.sesiones.find(s=>s.id===sesId); if(!ses) return;
+  if(!ses.asist[resId]) ses.asist[resId]={status:null};
+  ses.asist[resId].status = ses.asist[resId].status===status?null:status;
+  renderAll();
+}
+function markAllAsist(sesId,status){
+  const r=getRot(); if(!r) return;
+  const ses=r.sesiones.find(s=>s.id===sesId); if(!ses) return;
+  r.residentes.forEach(res=>{ ses.asist[res.id]={status}; });
+  renderAll();
+}
+
+// ═══════════════════════════════════════════════════════════
+// EVALUACIÓN — modal con 10 criterios
+// ═══════════════════════════════════════════════════════════
+function openEval(sesId,resId){
+  const r=getRot(); if(!r) return;
+  const ses=r.sesiones.find(s=>s.id===sesId); if(!ses) return;
+  const res=r.residentes.find(s=>s.id===resId); if(!res) return;
+
+  evalCtx={ semId:sesId, resId, asist: ses.asist[resId]?.status||null, notas:{}, obs:'' };
+
+  // Cargar evaluación existente si hay
+  const existing=ses.evals[resId];
+  if(existing){
+    evalCtx.notas={ ...existing.notas };
+    evalCtx.obs  = existing.obs||'';
+    evalCtx.asist= ses.asist[resId]?.status||null;
+  }
+
+  // Título
+  document.getElementById('modal-eval-title').textContent=`Evaluar — ${res.name}`;
+  document.getElementById('eval-meta').innerHTML=`
+    <span class="mchip">📅 ${fmt(ses.fecha)||ses.fecha}</span>
+    <span class="mchip">📋 ${esc(ses.tema)}</span>
+    ${ses.docente?`<span class="mchip">👤 ${esc(ses.docente)}</span>`:''}`;
+
+  // Asistencia
+  document.getElementById('eval-btn-p').className='btn-p'+(evalCtx.asist==='present'?' on':'');
+  document.getElementById('eval-btn-a').className='btn-a'+(evalCtx.asist==='absent'?' on':'');
+
+  // Dominios
+  renderDominiosForm();
+
+  // Observaciones
+  document.getElementById('eval-obs').value=evalCtx.obs;
+
+  openModal('modal-eval');
+}
+
+function setEvalAsist(status){
+  evalCtx.asist = evalCtx.asist===status ? null : status;
+  document.getElementById('eval-btn-p').className='btn-p'+(evalCtx.asist==='present'?' on':'');
+  document.getElementById('eval-btn-a').className='btn-a'+(evalCtx.asist==='absent'?' on':'');
+}
+
+function renderDominiosForm(){
+  const container=document.getElementById('dominios-form');
+  container.innerHTML=DOMINIOS.map((d,i)=>{
+    const val=evalCtx.notas[i]!==undefined?evalCtx.notas[i]:'';
+    const esOpcional = i === CRITERIO_OPCIONAL;
+    const esNoAplica = esOpcional && (val===0||val==='0');
+
+    const indicador = esOpcional ? `
+      <div style="font-size:10px;color:var(--ink3);margin-top:3px;font-style:italic;">
+        0 = no aplica (no promedia) · 1–5 = sí promedia
+      </div>` : '';
+
+    const inputStyle = esNoAplica
+      ? 'width:64px;text-align:center;font-weight:600;font-size:14px;background:#f0eeeb;color:var(--ink3);'
+      : 'width:64px;text-align:center;font-weight:600;font-size:14px;';
+
+    const rowStyle = esOpcional
+      ? 'background:var(--orange-xl);border-radius:var(--radius-sm);padding:8px 4px;margin-bottom:4px;'
+      : '';
+
+    return `<div class="dominio-row" style="${rowStyle}">
+      <div class="dom-num" style="${esOpcional?'background:var(--orange-l);color:var(--orange3);':''}">${i+1}</div>
+      <div class="dom-text">
+        ${esc(d)}
+        ${esOpcional?'<span style="margin-left:6px;font-size:10px;font-weight:700;background:var(--orange-l);color:var(--orange3);padding:1px 7px;border-radius:20px;">Opcional</span>':''}
+        ${indicador}
+      </div>
+      <div class="dom-nota">
+        <input type="number" min="0" max="5" step="0.1" value="${val}"
+          placeholder="—" id="dom-${i}"
+          oninput="updateNota(${i},this.value)"
+          style="${inputStyle}"/>
+      </div>
+    </div>`;
+  }).join('');
+  updatePromedio();
+}
+
+function updateNota(idx,val){
+  const n=parseFloat(val);
+  if(isNaN(n)||val===''){
+    delete evalCtx.notas[idx];
+  } else if(idx===CRITERIO_OPCIONAL && n===0){
+    // 0 en criterio opcional = "no aplica", se guarda pero NO promedia
+    evalCtx.notas[idx]='N/A';
+  } else {
+    evalCtx.notas[idx]=Math.min(5,Math.max(0,n));
+  }
+  // Actualizar estilo del input
+  const inp=document.getElementById('dom-'+idx);
+  if(inp && idx===CRITERIO_OPCIONAL){
+    inp.style.background = (evalCtx.notas[idx]==='N/A') ? '#f0eeeb' : '';
+    inp.style.color      = (evalCtx.notas[idx]==='N/A') ? 'var(--ink3)' : '';
+  }
+  updatePromedio();
+}
+
+function updatePromedio(){
+  // Solo promedia valores numéricos — excluye 'N/A' (criterio opcional no aplica)
+  const vals=Object.values(evalCtx.notas).filter(v=>typeof v==='number'&&!isNaN(v));
+  if(!vals.length){
+    document.getElementById('eval-prom').textContent='—';
+    document.getElementById('eval-prom').className='';
+    document.getElementById('eval-prom-bar').style.width='0%';
+    return;
+  }
+  const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+  const el=document.getElementById('eval-prom');
+  el.textContent=avg.toFixed(1);
+  el.className=notaColor(avg);
+  const bar=document.getElementById('eval-prom-bar');
+  bar.style.width=(avg/5*100)+'%';
+  bar.className='prom-fill '+promFillClass(avg);
+}
+
+function saveEval(){
+  const r=getRot(); if(!r) return;
+  const ses=r.sesiones.find(s=>s.id===evalCtx.semId); if(!ses) return;
+
+  // Guardar asistencia
+  if(!ses.asist[evalCtx.resId]) ses.asist[evalCtx.resId]={status:null};
+  ses.asist[evalCtx.resId].status=evalCtx.asist;
+
+  // Recoger notas del formulario (por si no dispararon oninput)
+  evalCtx.obs=document.getElementById('eval-obs').value.trim();
+  DOMINIOS.forEach((_,i)=>{
+    const el=document.getElementById('dom-'+i);
+    if(!el) return;
+    const raw=el.value;
+    const n=parseFloat(raw);
+    if(i===CRITERIO_OPCIONAL && n===0){
+      evalCtx.notas[i]='N/A';
+    } else if(!isNaN(n) && raw!==''){
+      evalCtx.notas[i]=Math.min(5,Math.max(0,n));
+    }
+  });
+
+  // Promedio solo con valores numéricos (excluye N/A)
+  const vals=Object.values(evalCtx.notas).filter(v=>typeof v==='number'&&!isNaN(v));
+  const prom=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
+
+  ses.evals[evalCtx.resId]={notas:{...evalCtx.notas},obs:evalCtx.obs,prom,fecha:new Date().toISOString()};
+
+  closeModal('modal-eval');
+  renderAll();
+  toast('Evaluación guardada.');
+}
+
+// ═══════════════════════════════════════════════════════════
+// CÁLCULOS
+// ═══════════════════════════════════════════════════════════
+function calcRes(r,resId){
+  if(!r) return{asistencias:0,faltas:0,total:0,pctAsist:0,evalsCount:0,promNotas:null};
+  let asistencias=0,faltas=0,evalsCount=0,sumNotas=0,cntNotas=0;
+  const total=r.sesiones.length;
+  r.sesiones.forEach(ses=>{
+    const a=ses.asist[resId];
+    if(a&&a.status==='present') asistencias++;
+    if(a&&a.status==='absent')  faltas++;
+    const ev=ses.evals[resId];
+    if(ev&&ev.prom!=null){ evalsCount++; sumNotas+=ev.prom; cntNotas++; }
+  });
+  const pctAsist=total>0?(asistencias/total*100):0;
+  const promNotas=cntNotas>0?(sumNotas/cntNotas):null;
+  return{asistencias,faltas,total,pctAsist,evalsCount,promNotas};
+}
+
+// Promedio histórico GLOBAL por residente, sumando todos los seminarios
+// Agrupa por nombre (normalizado) ya que cada seminario tiene su propio objeto residente
+function calcHistorico(){
+  const map = {}; // nombreNormalizado -> {name, sesionesTotal, asistencias, faltas, sumNotas, cntNotas, seminarios:Set, detalle:[]}
+
+  rotaciones.forEach(r=>{
+    r.residentes.forEach(res=>{
+      const key = res.name.trim().toLowerCase();
+      if(!map[key]) map[key] = { name:res.name, sesionesTotal:0, asistencias:0, faltas:0, sumNotas:0, cntNotas:0, seminarios:new Set(), detalle:[] };
+      const entry = map[key];
+      entry.seminarios.add(r.nombre);
+
+      const st = calcRes(r,res.id);
+      entry.sesionesTotal += st.total;
+      entry.asistencias   += st.asistencias;
+      entry.faltas        += st.faltas;
+
+      r.sesiones.forEach(ses=>{
+        const ev=ses.evals[res.id];
+        if(ev&&ev.prom!=null){
+          entry.sumNotas += ev.prom;
+          entry.cntNotas++;
+          entry.detalle.push({ seminario:r.nombre, fecha:ses.fecha, tema:ses.tema, prom:ev.prom });
+        }
+      });
+    });
+  });
+
+  return Object.values(map).map(e=>({
+    name: e.name,
+    seminarios: [...e.seminarios],
+    sesionesTotal: e.sesionesTotal,
+    asistencias: e.asistencias,
+    faltas: e.faltas,
+    pctAsist: e.sesionesTotal>0 ? (e.asistencias/e.sesionesTotal*100) : 0,
+    evalsCount: e.cntNotas,
+    promGlobal: e.cntNotas>0 ? (e.sumNotas/e.cntNotas) : null,
+    detalle: e.detalle.sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''))
+  })).sort((a,b)=>a.name.localeCompare(b.name));
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER TOPBAR
+// ═══════════════════════════════════════════════════════════
+function renderTopbar(){
+  const r=getRot();
+  const ne=document.getElementById('tb-nombre');
+  const me=document.getElementById('tb-meta');
+  const eb=document.getElementById('btn-edit-rot');
+  const db=document.getElementById('btn-del-rot');
+  if(!r){ ne.textContent='Sin seminario seleccionado'; ne.className='rot-name ph'; me.innerHTML=''; eb.style.display='none'; db.style.display='none'; return; }
+  ne.textContent=r.nombre; ne.className='rot-name';
+  let p='';
+  if(r.periodo)   p+=`<span class="pill pill-g">${esc(r.periodo)}</span>`;
+  if(r.seccional) p+=`<span class="pill pill-t">${esc(r.seccional)}</span>`;
+  if(r.escenario) p+=`<span class="pill pill-o">${esc(r.escenario)}</span>`;
+  me.innerHTML=p; eb.style.display=''; db.style.display='';
+}
+
+function renderRotSelector(){
+  const sel=document.getElementById('rot-select');
+  sel.innerHTML='<option value="">— Seleccionar seminario —</option>'+
+    rotaciones.map(r=>`<option value="${r.id}"${r.id===currentRotId?' selected':''}>${esc(r.nombre)}</option>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER STATS
+// ═══════════════════════════════════════════════════════════
+function renderStats(){
+  const r=getRot();
+  const grids=['stats-asist','stats-res'];
+  grids.forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML=''; });
+  if(!r) return;
+
+  const totalSes=r.sesiones.length;
+  const totalRes=r.residentes.length;
+  const evCount=r.sesiones.reduce((a,ses)=>a+Object.values(ses.evals||{}).filter(e=>e&&e.prom!=null).length,0);
+  const proms=r.residentes.map(res=>calcRes(r,res.id).promNotas).filter(p=>p!=null);
+  const avgGlobal=proms.length?proms.reduce((a,b)=>a+b,0)/proms.length:null;
+
+  const html=`
+    <div class="stat-card sc-o"><div class="stat-label">Residentes</div><div class="stat-value">${totalRes}</div></div>
+    <div class="stat-card sc-t"><div class="stat-label">Sesiones</div><div class="stat-value">${totalSes}</div></div>
+    <div class="stat-card sc-g"><div class="stat-label">Evaluaciones</div><div class="stat-value">${evCount}</div></div>
+    <div class="stat-card sc-r"><div class="stat-label">Promedio global</div><div class="stat-value${avgGlobal&&avgGlobal>=4.5?' good':''}">${avgGlobal!=null?avgGlobal.toFixed(1):'—'}</div></div>`;
+  grids.forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML=html; });
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER SESIONES
+// ═══════════════════════════════════════════════════════════
+let openSes={};
+function renderSesiones(){
+  const norot=document.getElementById('norot-asist');
+  const wrap=document.getElementById('asist-wrap');
+  const el=document.getElementById('sesiones-list');
+  const r=getRot();
+  if(!r){ norot.style.display='flex'; wrap.style.display='none'; return; }
+  norot.style.display='none'; wrap.style.display='block';
+
+  if(!r.sesiones.length){
+    el.innerHTML='<div class="empty"><div class="empty-icon">📋</div><div>Registra una sesión del seminario para comenzar.</div></div>';
+    return;
+  }
+
+  el.innerHTML=[...r.sesiones].reverse().map((ses,ri)=>{
+    const i=r.sesiones.length-ri;
+    const pres=r.residentes.filter(res=>ses.asist[res.id]?.status==='present').length;
+    const aus =r.residentes.filter(res=>ses.asist[res.id]?.status==='absent').length;
+    const evalsDone=r.residentes.filter(res=>ses.evals[res.id]?.prom!=null).length;
+    const isOpen=openSes[ses.id];
+
+    let body='';
+    if(isOpen){
+      body=`<div class="rbody open">
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;">
+          <button class="btn btn-ghost btn-sm" onclick="markAllAsist(${ses.id},'present')">✓ Todos presentes</button>
+          <button class="btn btn-ghost btn-sm" onclick="markAllAsist(${ses.id},'absent')">✗ Todos ausentes</button>
+          <button class="btn btn-sm" onclick="removeSesion(${ses.id})" style="margin-left:auto;background:var(--red-l);color:var(--red);border:none;cursor:pointer;font-family:var(--font-b);border-radius:var(--radius-sm);">Eliminar sesión</button>
+        </div>`;
+
+      if(!r.residentes.length){
+        body+='<div style="font-size:13px;color:var(--ink3);padding:10px 0;">Agrega residentes en la pestaña Residentes.</div>';
+      } else {
+        r.residentes.forEach(res=>{
+          const a=ses.asist[res.id]||{status:null};
+          const ev=ses.evals[res.id];
+          const pOn=a.status==='present'?'on':'';
+          const aOn=a.status==='absent'?'on':'';
+          const promStr=ev&&ev.prom!=null?ev.prom.toFixed(1):'Sin evaluar';
+          const promCls=ev&&ev.prom!=null?badgeClass(ev.prom):'';
+          body+=`<div style="display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+            <div class="avatar" style="width:30px;height:30px;font-size:11px;">${ini(res.name)}</div>
+            <div style="font-size:13px;flex:1;min-width:100px;">${esc(res.name)}</div>
+            <button class="btn-p ${pOn}" onclick="markAsist(${ses.id},${res.id},'present')">P</button>
+            <button class="btn-a ${aOn}" onclick="markAsist(${ses.id},${res.id},'absent')">A</button>
+            <span class="nota-badge ${promCls}" style="font-size:11px;">${promStr}</span>
+            <button class="btn btn-primary btn-sm" onclick="openEval(${ses.id},${res.id})">
+              ${ev&&ev.prom!=null?'✎ Editar eval':'+ Evaluar'}
+            </button>
+          </div>`;
+        });
+      }
+      body+=`</div>`;
+    } else {
+      body=`<div class="rbody"></div>`;
+    }
+
+    return `<div class="rcard">
+      <div class="rheader" onclick="openSes[${ses.id}]=!openSes[${ses.id}];renderSesiones()">
+        <div style="background:var(--orange-l);color:var(--orange3);font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;">Sesión ${i}</div>
+        ${ses.fecha?`<span class="mchip">📅 ${fmt(ses.fecha)}</span>`:''}
+        <div class="sem-topic">${esc(ses.tema)}</div>
+        ${ses.docente?`<span class="mchip">👤 ${esc(ses.docente)}</span>`:''}
+        ${ses.lugar?`<span class="mchip">🏥 ${esc(ses.lugar)}</span>`:''}
+        <span style="font-size:11px;color:var(--ink3);">${pres}P / ${aus}A · ${evalsDone} eval${evalsDone!==1?'s':''}</span>
+        <div class="chev ${isOpen?'open':''}">▾</div>
+      </div>
+      ${body}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER RESIDENTES
+// ═══════════════════════════════════════════════════════════
+function renderResidentes(){
+  const el=document.getElementById('res-list'); if(!el) return;
+  const r=getRot();
+  if(!r||!r.residentes.length){
+    el.innerHTML='<div class="empty"><div class="empty-icon">👨‍⚕️</div><div>Agrega residentes a este seminario.</div></div>';
+    return;
+  }
+  el.innerHTML=r.residentes.map(res=>{
+    const st=calcRes(r,res.id);
+    const pctFill=st.total>0?(st.asistencias/st.total*100):0;
+    const fcCls=pctFill<80?'low':pctFill<90?'med':'';
+    return `<div class="rcard">
+      <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;flex-wrap:wrap;">
+        <div class="avatar">${ini(res.name)}</div>
+        <div style="flex:1;min-width:120px;">
+          <div style="font-size:14px;font-weight:600;">${esc(res.name)}</div>
+          <div style="font-size:11.5px;color:var(--ink3);margin-top:1px;">${st.asistencias} asist. · ${st.faltas} falt. de ${st.total} sesiones</div>
+          <div class="prom-bar" style="margin-top:5px;width:160px;"><div class="prom-fill ${fcCls}" style="width:${pctFill.toFixed(0)}%"></div></div>
+        </div>
+        ${st.promNotas!=null?`<span class="nota-badge ${badgeClass(st.promNotas)}">Prom. ${st.promNotas.toFixed(1)}</span>`:'<span style="font-size:11px;color:var(--ink3);">Sin evaluaciones</span>'}
+        <button class="rmv" onclick="removeResidente(${res.id})">×</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER EVALUACIONES (resumen por residente + dominios)
+// ═══════════════════════════════════════════════════════════
+function renderEvaluaciones(){
+  const el=document.getElementById('eval-list'); if(!el) return;
+  const r=getRot();
+  if(!r||!r.residentes.length){
+    el.innerHTML='<div class="empty"><div class="empty-icon">📊</div><div>Las evaluaciones aparecen aquí una vez que calificaciones en las sesiones.</div></div>';
+    return;
+  }
+
+  el.innerHTML=r.residentes.map(res=>{
+    const st=calcRes(r,res.id);
+    // Promedios por dominio
+    const domSum=Array(DOMINIOS.length).fill(0), domCnt=Array(DOMINIOS.length).fill(0);
+    r.sesiones.forEach(ses=>{
+      const ev=ses.evals[res.id];
+      if(!ev||!ev.notas) return;
+      Object.keys(ev.notas).forEach(k=>{
+        const idx=Number(k); const v=ev.notas[k];
+        if(!isNaN(v)){ domSum[idx]+=v; domCnt[idx]++; }
+      });
+    });
+    const domAvg=domSum.map((s,i)=>domCnt[i]>0?s/domCnt[i]:null);
+
+    // Evaluaciones individuales
+    const evsHtml=r.sesiones.filter(ses=>ses.evals[res.id]?.prom!=null).map(ses=>{
+      const ev=ses.evals[res.id];
+      return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;flex-wrap:wrap;">
+        <span style="color:var(--ink3);min-width:70px;">${fmt(ses.fecha)||'—'}</span>
+        <span style="flex:1;">${esc(ses.tema)}</span>
+        ${ses.docente?`<span class="mchip" style="font-size:10px;">👤 ${esc(ses.docente)}</span>`:''}
+        <span class="nota-badge ${badgeClass(ev.prom)}" style="font-size:11px;">${ev.prom.toFixed(1)}</span>
+        ${ev.obs?`<span style="font-size:10.5px;color:var(--ink3);font-style:italic;width:100%;padding-left:78px;">"${esc(ev.obs)}"</span>`:''}
+      </div>`;
+    }).join('') || '<div style="font-size:12px;color:var(--ink3);padding:8px 0;">Sin evaluaciones registradas.</div>';
+
+    // Tabla de criterios con indicador N/A en el opcional
+    const domHtml=DOMINIOS.map((d,i)=>{
+      const avg=domAvg[i];
+      const esOpcional = i===CRITERIO_OPCIONAL;
+      // Verificar si TODOS sus registros fueron N/A
+      let todosNA=false;
+      if(esOpcional){
+        const registros=r.sesiones.filter(ses=>ses.evals[res.id]?.notas&&ses.evals[res.id].notas[i]!==undefined);
+        todosNA=registros.length>0&&registros.every(ses=>ses.evals[res.id].notas[i]==='N/A');
+      }
+      const cls=avg!=null?notaColor(avg):'';
+      const display=todosNA?'N/A':avg!=null?avg.toFixed(1):'—';
+      const displayCls=todosNA?'var(--ink3)':'';
+      return `<div style="display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11.5px;${esOpcional?'background:var(--orange-xl);border-radius:4px;padding-left:4px;':''}">
+        <div class="dom-num" style="width:22px;height:22px;font-size:10px;flex-shrink:0;${esOpcional?'background:var(--orange-l);color:var(--orange3);':''}">${i+1}</div>
+        <div style="flex:1;color:var(--ink2);line-height:1.4;">${esc(d)}${esOpcional?'<span style="margin-left:5px;font-size:9.5px;background:var(--orange-l);color:var(--orange3);padding:1px 6px;border-radius:20px;font-weight:700;">Opcional</span>':''}</div>
+        <div class="${cls}" style="min-width:44px;text-align:right;font-size:13px;color:${displayCls||'inherit'};">${display}</div>
+      </div>`;
+    }).join('');
+
+    return `<div class="rcard" style="margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+        <div class="avatar">${ini(res.name)}</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:600;">${esc(res.name)}</div>
+          <div style="font-size:11.5px;color:var(--ink3);">${st.evalsCount} evaluación${st.evalsCount!==1?'es':''} · Asistencia: ${st.pctAsist.toFixed(0)}%</div>
+        </div>
+        ${st.promNotas!=null?`<div class="nota-badge ${badgeClass(st.promNotas)}" style="font-size:14px;padding:6px 14px;">Promedio: ${st.promNotas.toFixed(1)}</div>`:''}
+      </div>
+      <div style="padding:14px 16px;">
+        <div style="font-size:10.5px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Evaluaciones por sesión</div>
+        ${evsHtml}
+        <div style="font-size:10.5px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px;">Promedio por criterio</div>
+        ${domHtml}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER CONFIG
+// ═══════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════
+// RENDER HISTÓRICO GLOBAL
+// ═══════════════════════════════════════════════════════════
+function renderHistorico(){
+  const el=document.getElementById('historico-list'); if(!el) return;
+  const data=calcHistorico();
+
+  if(!data.length || !data.some(d=>d.evalsCount>0)){
+    el.innerHTML='<div class="empty"><div class="empty-icon">📈</div><div>Aún no hay evaluaciones registradas en ningún seminario.</div></div>';
+    return;
+  }
+
+  el.innerHTML=data.map(d=>{
+    const pctFill = d.sesionesTotal>0 ? (d.asistencias/d.sesionesTotal*100) : 0;
+    const fcCls = pctFill<80?'low':pctFill<90?'med':'';
+    const semChips = d.seminarios.map(s=>`<span class="mchip">📚 ${esc(s)}</span>`).join('');
+
+    const detalleHtml = d.detalle.length
+      ? d.detalle.map(x=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11.5px;flex-wrap:wrap;">
+          <span style="color:var(--ink3);min-width:65px;">${fmt(x.fecha)||'—'}</span>
+          <span class="mchip" style="font-size:10px;">${esc(x.seminario)}</span>
+          <span style="flex:1;">${esc(x.tema)}</span>
+          <span class="nota-badge ${badgeClass(x.prom)}" style="font-size:11px;">${x.prom.toFixed(1)}</span>
+        </div>`).join('')
+      : '<div style="font-size:12px;color:var(--ink3);">Sin evaluaciones.</div>';
+
+    return `<div class="rcard">
+      <div style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+        <div class="avatar" style="width:40px;height:40px;font-size:14px;">${ini(d.name)}</div>
+        <div style="flex:1;min-width:140px;">
+          <div style="font-size:15px;font-weight:600;">${esc(d.name)}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">${semChips}</div>
+        </div>
+        <div style="text-align:center;">
+          <div class="nota-badge ${d.promGlobal!=null?badgeClass(d.promGlobal):''}" style="font-size:18px;padding:8px 18px;">${d.promGlobal!=null?d.promGlobal.toFixed(1):'—'}</div>
+          <div style="font-size:10px;color:var(--ink3);margin-top:3px;">Promedio global</div>
+        </div>
+      </div>
+      <div style="padding:12px 16px;">
+        <div style="display:flex;gap:20px;margin-bottom:12px;flex-wrap:wrap;">
+          <div style="font-size:12px;color:var(--ink2);"><strong>${d.seminarios.length}</strong> seminario${d.seminarios.length!==1?'s':''}</div>
+          <div style="font-size:12px;color:var(--ink2);"><strong>${d.evalsCount}</strong> evaluación${d.evalsCount!==1?'es':''}</div>
+          <div style="font-size:12px;color:var(--ink2);"><strong>${d.asistencias}</strong> asist. / <strong>${d.faltas}</strong> falt. de ${d.sesionesTotal} sesiones</div>
+          <div style="font-size:12px;color:var(--ink2);">Asistencia: <strong>${d.pctAsist.toFixed(0)}%</strong></div>
+        </div>
+        <div class="prom-bar" style="margin-bottom:14px;"><div class="prom-fill ${fcCls}" style="width:${pctFill.toFixed(0)}%"></div></div>
+        <div style="font-size:10.5px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Historial de evaluaciones (todos los seminarios)</div>
+        ${detalleHtml}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderConfig(){
+  const dl=document.getElementById('doc-tags');
+  if(dl) dl.innerHTML=docentes.length?docentes.map((d,i)=>`<span class="tag tag-o">${esc(d)}<button onclick="removeDocente(${i})">×</button></span>`).join(''):'<span style="font-size:12px;color:var(--ink3);">Sin evaluadores.</span>';
+  const ll=document.getElementById('lugar-tags');
+  if(ll) ll.innerHTML=lugares.length?lugares.map((l,i)=>`<span class="tag tag-g">${esc(l)}<button onclick="removeLugar(${i})">×</button></span>`).join(''):'<span style="font-size:12px;color:var(--ink3);">Sin lugares.</span>';
+  const bs=document.getElementById('backup-status');
+  if(bs && !bs.textContent){
+    const totalSem=rotaciones.length;
+    bs.textContent = totalSem>0
+      ? `Guardado automático activo · ${totalSem} seminario(s) en este navegador.`
+      : 'Aún no hay datos guardados.';
+  }
+}
+
+function resetAll(){
+  if(!confirm('¿Borrar TODOS los datos?')) return;
+  rotaciones=[]; docentes=['Dr. Juan José Eraso Osorio']; lugares=['Hospital San Rafael de Pasto'];
+  currentRotId=null; _uid=100;
+  localStorage.removeItem(STORAGE_KEY);
+  renderAll(); toast('Datos eliminados.');
+}
+
+// ═══════════════════════════════════════════════════════════
+// RESPALDO MANUAL (.json) — exportar / importar
+// ═══════════════════════════════════════════════════════════
+function exportBackup(){
+  const payload = { rotaciones, docentes, lugares, currentRotId, _uid, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const fecha = new Date().toISOString().split('T')[0];
+  a.href = url;
+  a.download = `presencia_respaldo_${fecha}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Respaldo descargado correctamente.');
+  document.getElementById('backup-status').textContent = `Último respaldo: ${new Date().toLocaleString('es-CO')}`;
+}
+
+function handleRestoreFile(input){
+  const file = input.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if(!data.rotaciones){ toast('El archivo no parece ser un respaldo válido.'); return; }
+
+      const totalSem = (rotaciones||[]).length;
+      const msg = totalSem > 0
+        ? `Ya tienes ${totalSem} seminario(s) guardado(s). ¿Reemplazar TODO con el respaldo (perderás lo actual no incluido en el archivo) o FUSIONAR (agregar lo del respaldo sin borrar lo existente)?\n\nAceptar = Fusionar\nCancelar = Reemplazar todo`
+        : null;
+
+      let modo = 'reemplazar';
+      if(msg){ modo = confirm(msg) ? 'fusionar' : 'reemplazar'; }
+
+      // Normalizar tipos numéricos del respaldo
+      data.rotaciones.forEach(r=>{
+        r.id=Number(r.id);
+        (r.residentes||[]).forEach(s=>{s.id=Number(s.id);});
+        (r.sesiones||[]).forEach(ses=>{
+          ses.id=Number(ses.id);
+          const fa={}; Object.keys(ses.asist||{}).forEach(k=>{fa[Number(k)]=ses.asist[k];}); ses.asist=fa;
+          const fe={}; Object.keys(ses.evals||{}).forEach(k=>{fe[Number(k)]=ses.evals[k];}); ses.evals=fe;
+        });
+      });
+
+      if(modo==='reemplazar'){
+        rotaciones = data.rotaciones;
+        docentes   = data.docentes || docentes;
+        lugares    = data.lugares  || lugares;
+        currentRotId = data.currentRotId ? Number(data.currentRotId) : (rotaciones[0]?.id || null);
+        _uid = Math.max(_uid, Number(data._uid)||100);
+      } else {
+        // Fusionar: agregar seminarios que no existan ya (por nombre), remapear IDs para evitar choques
+        data.rotaciones.forEach(r=>{
+          const yaExiste = rotaciones.some(ex=>ex.nombre===r.nombre);
+          if(yaExiste) return;
+          const idMap={};
+          const newId = uid(); idMap[r.id]=newId; r.id=newId;
+          r.residentes.forEach(s=>{ const nid=uid(); idMap[s.id]=nid; s.id=nid; });
+          r.sesiones.forEach(ses=>{
+            const nsid=uid(); idMap[ses.id]=nsid; ses.id=nsid;
+            const fa={}; Object.keys(ses.asist).forEach(k=>{ fa[idMap[k]||Number(k)]=ses.asist[k]; }); ses.asist=fa;
+            const fe={}; Object.keys(ses.evals).forEach(k=>{ fe[idMap[k]||Number(k)]=ses.evals[k]; }); ses.evals=fe;
+          });
+          rotaciones.push(r);
+        });
+        (data.docentes||[]).forEach(d=>{ if(!docentes.includes(d)) docentes.push(d); });
+        (data.lugares ||[]).forEach(l=>{ if(!lugares.includes(l))  lugares.push(l); });
+      }
+
+      renderAll();
+      toast(modo==='fusionar' ? 'Datos fusionados correctamente.' : 'Respaldo restaurado correctamente.');
+      document.getElementById('backup-status').textContent = `Restaurado el ${new Date().toLocaleString('es-CO')}`;
+    } catch(err){
+      toast('No se pudo leer el archivo de respaldo.');
+      console.error(err);
+    }
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════════════════════
+function renderAll(){
+  renderRotSelector();
+  renderTopbar();
+  renderSelects();
+  renderStats();
+  renderSesiones();
+  renderResidentes();
+  renderEvaluaciones();
+  renderHistorico();
+  renderConfig();
+  saveData();
+}
+
+// ═══════════════════════════════════════════════════════════
+// EXPORTAR PDF
+// ═══════════════════════════════════════════════════════════
+function exportPDF(){
+  const r=getRot(); if(!r){toast('Selecciona un seminario para exportar.');return;}
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210,M=18; let y=0;
+  const orange=[232,106,43],ink=[30,28,26],ink3=[138,133,128],teal=[42,144,112],red=[201,48,48];
+  const now=new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'long',year:'numeric'});
+
+  // Banner
+  doc.setFillColor(60,55,50); doc.rect(0,0,W,38,'F');
+  doc.setFillColor(...orange); doc.rect(0,35,W,3,'F');
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(16);
+  doc.text('FORMATO DE EVALUACIÓN — SEMINARIO ACADÉMICO',M,12);
+  doc.setFontSize(11); doc.setFont('helvetica','normal');
+  doc.text(`${r.programa||'Especialización en Psiquiatría'} — ${r.seccional||'Seccional Pasto'}`,M,20);
+  doc.text(`Seminario: ${r.nombre}${r.periodo?' | '+r.periodo:''}`,M,27);
+  doc.setFontSize(7.5); doc.setTextColor(255,210,185);
+  doc.text(`Generado el ${now}`,M,33);
+  y=46;
+
+  // Escenario
+  if(r.escenario){
+    doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...ink3);
+    doc.text(`Lugar de encuentro: ${r.escenario}`,M,y); y+=7;
+  }
+
+  // Por cada residente
+  r.residentes.forEach(res=>{
+    const st=calcRes(r,res.id);
+    if(y>240){ doc.addPage(); y=20; }
+
+    // Encabezado residente
+    doc.setFillColor(253,238,230); doc.roundedRect(M,y,W-M*2,10,2,2,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...orange);
+    doc.text(res.name,M+4,y+6.5); y+=14;
+
+    // Asistencia
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...ink3);
+    doc.text(`Asistencia: ${st.asistencias} de ${st.total} sesiones (${st.pctAsist.toFixed(0)}%)   Evaluaciones: ${st.evalsCount}   Promedio: ${st.promNotas!=null?st.promNotas.toFixed(1):'—'}`,M,y); y+=7;
+
+    // Tabla dominios
+    const domSum=Array(DOMINIOS.length).fill(0), domCnt=Array(DOMINIOS.length).fill(0);
+    r.sesiones.forEach(ses=>{
+      const ev=ses.evals[res.id];
+      if(!ev||!ev.notas) return;
+      Object.keys(ev.notas).forEach(k=>{ const idx=Number(k),v=ev.notas[k]; if(!isNaN(v)){domSum[idx]+=v;domCnt[idx]++;} });
+    });
+    const domAvg=domSum.map((s,i)=>domCnt[i]>0?s/domCnt[i]:null);
+
+    doc.autoTable({
+      startY:y,
+      head:[['#','Criterio de evaluación','Promedio']],
+      body:DOMINIOS.map((d,i)=>[i+1,d,domAvg[i]!=null?domAvg[i].toFixed(1):'—']),
+      margin:{left:M,right:M},
+      styles:{font:'helvetica',fontSize:7.5,cellPadding:3,textColor:ink},
+      headStyles:{fillColor:orange,textColor:[255,255,255],fontStyle:'bold',fontSize:8},
+      alternateRowStyles:{fillColor:[248,247,245]},
+      didParseCell:data=>{
+        if(data.section==='body'&&data.column.index===2){
+          const v=parseFloat(data.cell.text[0]);
+          if(!isNaN(v)) data.cell.styles.textColor=v>=4.5?teal:v>=3.5?orange:red;
+          data.cell.styles.fontStyle='bold'; data.cell.styles.halign='center';
+        }
+        if(data.section==='body'&&data.column.index===0){ data.cell.styles.halign='center'; }
+      },
+      columnStyles:{0:{cellWidth:8},1:{cellWidth:148},2:{cellWidth:18,halign:'center'}}
+    });
+    y=doc.lastAutoTable.finalY+4;
+
+    // Promedio final
+    if(st.promNotas!=null){
+      doc.setFillColor(...(st.promNotas>=4.5?teal:st.promNotas>=3.5?orange:red));
+      doc.roundedRect(M,y,W-M*2,8,2,2,'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(255,255,255);
+      doc.text(`PROMEDIO DE NOTA FINAL: ${st.promNotas.toFixed(1)}`,M+4,y+5.5); y+=12;
+    }
+
+    // Última observación
+    const lastObs=r.sesiones.slice().reverse().find(ses=>ses.evals[res.id]?.obs);
+    if(lastObs){
+      const obs=lastObs.evals[res.id].obs;
+      doc.setFont('helvetica','italic'); doc.setFontSize(8); doc.setTextColor(...ink3);
+      const lines=doc.splitTextToSize(`Observaciones: ${obs}`,W-M*2);
+      doc.text(lines,M,y); y+=lines.length*4.5+4;
+    }
+    y+=6;
+  });
+
+  // Footer
+  const pages=doc.internal.getNumberOfPages();
+  for(let p=1;p<=pages;p++){
+    doc.setPage(p);
+    doc.setDrawColor(220,215,210); doc.setLineWidth(0.3); doc.line(M,287,W-M,287);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...ink3);
+    doc.text([r.nombre,r.seccional,r.periodo].filter(Boolean).join('  ·  '),M,291);
+    doc.text(`Pág. ${p} / ${pages}`,W-M,291,{align:'right'});
+  }
+
+  doc.save((r.nombre||'evaluacion').replace(/\s+/g,'_').toLowerCase()+'.pdf');
+  toast('PDF exportado.');
+}
+
+// ═══════════════════════════════════════════════════════════
+// EXPORTAR EXCEL
+// ═══════════════════════════════════════════════════════════
+function exportExcel(){
+  const r=getRot(); if(!r){toast('Selecciona un seminario para exportar.');return;}
+  const wb=XLSX.utils.book_new();
+  const N=DOMINIOS.length;
+
+  // Hoja resumen del seminario activo
+  const resHeader=['Residente','Asistencias','Faltas','Total sesiones','% Asistencia','N° Evaluaciones','Promedio general'];
+  const domHeaders=DOMINIOS.map((_,i)=>`Criterio ${i+1}`);
+  const fullHeader=[...resHeader,...domHeaders];
+
+  const rows=r.residentes.map(res=>{
+    const st=calcRes(r,res.id);
+    const domSum=Array(N).fill(0), domCnt=Array(N).fill(0);
+    r.sesiones.forEach(ses=>{
+      const ev=ses.evals[res.id];
+      if(!ev||!ev.notas) return;
+      Object.keys(ev.notas).forEach(k=>{ const idx=Number(k),v=ev.notas[k]; if(!isNaN(v)){domSum[idx]+=v;domCnt[idx]++;} });
+    });
+    const domAvg=domSum.map((s,i)=>domCnt[i]>0?parseFloat((s/domCnt[i]).toFixed(2)):null);
+    return[res.name,st.asistencias,st.faltas,st.total,parseFloat(st.pctAsist.toFixed(1)),st.evalsCount,st.promNotas!=null?parseFloat(st.promNotas.toFixed(2)):null,...domAvg];
+  });
+
+  const ws=XLSX.utils.aoa_to_sheet([fullHeader,...rows]);
+  ws['!cols']=[{wch:30},{wch:12},{wch:8},{wch:14},{wch:14},{wch:16},{wch:16},...Array(N).fill({wch:12})];
+  XLSX.utils.book_append_sheet(wb,ws,'Resumen seminario');
+
+  // Hoja HISTÓRICO GLOBAL — todos los seminarios sumados por residente
+  const hist=calcHistorico();
+  const histHeader=['Residente','N° Seminarios','Seminarios','Asistencias','Faltas','Total sesiones','% Asistencia','N° Evaluaciones','Promedio GLOBAL'];
+  const histRows=hist.map(d=>[
+    d.name, d.seminarios.length, d.seminarios.join(', '),
+    d.asistencias, d.faltas, d.sesionesTotal,
+    parseFloat(d.pctAsist.toFixed(1)), d.evalsCount,
+    d.promGlobal!=null?parseFloat(d.promGlobal.toFixed(2)):null
+  ]);
+  const wsH=XLSX.utils.aoa_to_sheet([histHeader,...histRows]);
+  wsH['!cols']=[{wch:30},{wch:14},{wch:40},{wch:12},{wch:10},{wch:14},{wch:14},{wch:16},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,wsH,'Histórico global');
+
+  // Hoja detalle por sesión
+  const detHeader=['Sesión','Fecha','Tema','Evaluador','Residente','Asistencia','Promedio eval','Observaciones'];
+  const detRows=[];
+  r.sesiones.forEach((ses,si)=>{
+    r.residentes.forEach(res=>{
+      const a=ses.asist[res.id];
+      const ev=ses.evals[res.id];
+      detRows.push([`Sesión ${si+1}`,ses.fecha?fmt(ses.fecha):'',ses.tema,ses.docente||'',res.name,
+        a?.status==='present'?'Presente':a?.status==='absent'?'Ausente':'Sin marcar',
+        ev?.prom!=null?parseFloat(ev.prom.toFixed(2)):null, ev?.obs||'']);
+    });
+  });
+  const ws2=XLSX.utils.aoa_to_sheet([detHeader,...detRows]);
+  ws2['!cols']=[{wch:10},{wch:12},{wch:35},{wch:25},{wch:30},{wch:12},{wch:14},{wch:40}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Detalle sesiones');
+
+  XLSX.writeFile(wb,(r.nombre||'evaluacion').replace(/\s+/g,'_').toLowerCase()+'.xlsx');
+  toast('Excel exportado.');
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+loadData();
+renderAll();
+window.addEventListener('beforeunload',saveData);
+</script>
+</body>
+</html>

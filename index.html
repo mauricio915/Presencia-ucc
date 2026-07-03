@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="PresencIA"/>
+<title>PresencIA — Universidad Cooperativa de Colombia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --orange:#e86a2b;--orange2:#f07d42;--orange-l:#fdeee6;
+  --sidebar:#a8a49e;--ink:#1e1c1a;--ink2:#4a4540;--ink3:#8a8580;
+  --paper:#f2f1ef;--card:#faf9f8;--border:#dedad5;
+  --teal:#2a9070;--teal-l:#e0f2eb;
+  --font-d:'DM Serif Display',Georgia,serif;
+  --font-b:'DM Sans',system-ui,sans-serif;
+  --radius:14px;--shadow:0 2px 8px rgba(60,50,40,.1),0 8px 32px rgba(60,50,40,.08);
+}
+html,body{min-height:100%;font-family:var(--font-b);background:var(--paper);color:var(--ink);}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;}
+
+.container{width:100%;max-width:480px;}
+
+.header{text-align:center;margin-bottom:40px;}
+.logo{font-family:var(--font-d);font-size:42px;color:var(--ink);letter-spacing:-.5px;}
+.logo span{color:var(--orange);}
+.logo-sub{font-size:13px;color:var(--ink3);margin-top:6px;letter-spacing:.04em;text-transform:uppercase;}
+.ucc{display:inline-flex;align-items:center;gap:8px;margin-top:14px;background:var(--card);border:1px solid var(--border);border-radius:30px;padding:6px 16px;}
+.ucc-text{font-size:12px;color:var(--ink2);font-weight:500;}
+
+.app-card{display:flex;align-items:center;gap:18px;padding:22px 24px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:14px;text-decoration:none;color:inherit;transition:all .2s;position:relative;overflow:hidden;}
+.app-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--orange);}
+.app-card:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(60,50,40,.14),0 12px 40px rgba(60,50,40,.1);border-color:#c8c4be;}
+.app-card.teal::before{background:var(--teal);}
+
+.app-icon{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;background:var(--orange-l);}
+.app-card.teal .app-icon{background:var(--teal-l);}
+.app-info{flex:1;}
+.app-name{font-family:var(--font-d);font-size:19px;color:var(--ink);margin-bottom:3px;}
+.app-desc{font-size:13px;color:var(--ink3);line-height:1.5;}
+.app-arrow{font-size:20px;color:var(--ink3);}
+
+.footer{text-align:center;margin-top:32px;font-size:11.5px;color:var(--ink3);line-height:1.8;}
+.footer a{color:var(--orange);text-decoration:none;}
+
+.tip{background:var(--orange-l);border:1px solid #f5d0b8;border-radius:var(--radius);padding:14px 18px;margin-bottom:24px;font-size:12.5px;color:#7a3810;line-height:1.6;}
+.tip strong{display:block;margin-bottom:3px;font-size:13px;}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="logo">Presen<span>cia</span></div>
+    <div class="logo-sub">Sistema de registro académico</div>
+    <div class="ucc">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1L14 4.5V11.5L8 15L2 11.5V4.5L8 1Z" stroke="#e86a2b" stroke-width="1.4"/><path d="M8 5v6M5 6.5l3-1.5 3 1.5" stroke="#e86a2b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="ucc-text">Universidad Cooperativa de Colombia · Seccional Pasto</span>
+    </div>
+  </div>
+
+  <div class="tip">
+    <strong>💡 Tip para iPad</strong>
+    Toca el botón compartir (↑) en Safari y selecciona <strong>"Agregar a pantalla de inicio"</strong> para instalar PresencIA como app y acceder sin abrir el navegador.
+  </div>
+
+  <a class="app-card" href="evaluacion.html">
+    <div class="app-icon">🎓</div>
+    <div class="app-info">
+      <div class="app-name">Evaluación de seminarios</div>
+      <div class="app-desc">Registro de sesiones, asistencia y calificación por los 10 criterios académicos. Histórico global por residente.</div>
+    </div>
+    <div class="app-arrow">›</div>
+  </a>
+
+  <a class="app-card teal" href="asistencia.html">
+    <div class="app-icon">📋</div>
+    <div class="app-info">
+      <div class="app-name">Registro de asistencia</div>
+      <div class="app-desc">Control de asistencia por materia con alertas de riesgo al superar el 10% de inasistencia.</div>
+    </div>
+    <div class="app-arrow">›</div>
+  </a>
+
+  <div class="footer">
+    Especialización en Psiquiatría · Seccional Pasto<br/>
+    Los datos se guardan en este navegador automáticamente.<br/>
+    <a href="evaluacion.html">Ir a evaluaciones</a> · <a href="asistencia.html">Ir a asistencia</a>
+  </div>
+
+</div>
+</body>
+</html>
